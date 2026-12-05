@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import signal
+import socket
 import statistics
 import subprocess
 import sys
@@ -34,9 +35,34 @@ def proc_cpu_ms(pid: int) -> float:
 
 def tree_cpu_ms(pid: int) -> float:
     total = proc_cpu_ms(pid)
-    for child in Path(f"/proc/{pid}/task/{pid}/children").read_text().split():
-        total += tree_cpu_ms(int(child))
+    # Children can be started by any thread, and each thread lists its own.
+    for task in Path(f"/proc/{pid}/task").iterdir():
+        try:
+            children = (task / "children").read_text().split()
+        except FileNotFoundError:
+            continue
+        for child in children:
+            total += tree_cpu_ms(int(child))
     return total
+
+
+def provenance(args) -> dict:
+    """What a result file needs to say which code and which limits it measured."""
+    try:
+        rev = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        rev = None
+    return {
+        "vllm_rev": rev,  # the runner starts vLLM from the current directory
+        "cpus": sorted(os.sched_getaffinity(0)),
+        "stub": args.stub,
+        "server_args": args.server_arg,
+    }
+
+
+def port_in_use(port: int) -> bool:
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
 
 
 def read_hf_ms(path: Path) -> tuple[float, float]:
@@ -65,11 +91,27 @@ def main() -> None:
     parser.add_argument("--server-arg", action="append", default=[], help="Extra argument for `vllm launch render`.")
     parser.add_argument("--log-kwargs", default=None, help="File that records do_normalize/do_rescale per HF call.")
     args = parser.parse_args()
+    if args.stub and not set(args.modes.split(",")) <= {"none", "metadata"}:
+        # The stub returns uninitialised pixel_values, which "tensors" would serialise.
+        parser.error("--stub works only with --modes none or metadata")
+    if args.stub and not args.no_hf_time:
+        # The stub replaces the timing wrapper, so HF time would read zero.
+        parser.error("--stub needs --no-hf-time")
+    if port_in_use(args.port):
+        # Another server would answer /health while CPU is counted for the new one.
+        parser.error(f"port {args.port} is already in use")
+    # Remove earlier output so a failed rerun cannot leave a previous result in place.
+    Path(args.out).unlink(missing_ok=True)
+    if args.log_kwargs:
+        Path(args.log_kwargs).unlink(missing_ok=True)
 
     hf_file = Path(args.out).with_suffix(".hftime")
     hf_file.unlink(missing_ok=True)
     env = dict(os.environ)
     env["PYTHONPATH"] = f"{HOOKS}:{env.get('PYTHONPATH', '')}"
+    for key in ("HF_IMAGE_TIME_FILE", "HF_IMAGE_STUB", "HF_KWARGS_FILE"):
+        # An inherited value would silently change what the run measures.
+        env.pop(key, None)
     if not args.no_hf_time:
         env["HF_IMAGE_TIME_FILE"] = str(hf_file)
     if args.stub:
@@ -171,7 +213,7 @@ def main() -> None:
         log.close()
 
     with open(args.out, "w") as f:
-        json.dump({"model": args.model, "repeats": args.repeats, "rows": rows}, f, indent=2)
+        json.dump({"model": args.model, "repeats": args.repeats, "provenance": provenance(args), "rows": rows}, f, indent=2)
 
 
 if __name__ == "__main__":
