@@ -10,7 +10,7 @@ Upstream: tracking issue [vllm#56172](https://github.com/vllm-project/vllm/issue
   Most CPU numbers below are from `/proc` ticks over short runs; single rounds swing by up to 2x on small setups.
 - The early A/B uses a stub, not the real change: it is an ablation of what skipping the HF transform could save.
 - The GPU numbers for the real change come from one g5.2xlarge (A10G) and one model, and are in the PR, not in this repository.
-- The real change makes repeated images slower (p50 about 5ms, p99 159-166ms to 199-226ms on that GPU run), because metadata-only results skip the processor cache.
+- The real change makes repeated images slower on that GPU run (p50 42-44ms to 48ms, p99 159-166ms to 199-226ms), because metadata-only results skip the processor cache.
 
 ## Where it ended up
 
@@ -21,9 +21,11 @@ Prompt and output token ids match main for the render, encode, generate flow on 
 ## Checks in this repository
 
 `tests/` checks that the size-only grid matches the HF processor's `image_grid_thw` for both models, over random sizes and aspect-ratio edge cases, and that the check fails when the rule is broken on purpose.
-It needs only `torch`, `transformers==5.23.0` and the processor configs from the Hugging Face Hub:
+It needs no vLLM, only the processor and tokenizer files of the two models from the Hugging Face Hub, at pinned revisions:
 
 ```bash
+pip install "torch==2.14.0+cpu" torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install transformers==5.23.0 pillow numpy pytest
 pytest -q tests
 ```
 
@@ -59,7 +61,6 @@ Script: `profile/render_e2e.py`.
 
 - **main**: unmodified.
 - **stub**: `profile/hooks/sitecustomize.py` replaces the HF image processor call with a size-only stub that returns the same `image_grid_thw` from `smart_resize` and an uninitialised `pixel_values`.
-  This is the most a metadata-only render could save while still decoding the image.
 
 | Image | Count | Image tokens | Server CPU ms/req, main | Server CPU ms/req, stub | CPU saved | Latency ms, main | Latency ms, stub |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -73,12 +74,13 @@ Script: `profile/render_e2e.py`.
 | 3024x4032 | 4 | 62,208 | 679 | 430 | 37% | 311 | 212 |
 
 Equivalence:
-- The `none` responses (token ids, offsets, hashes, placeholders) are identical between main and stub for all 8 setups (`results/ab-responses/`).
-- The size-only grid matched the HF `image_grid_thw` for 300 sizes (9 edge cases plus 291 random up to 5000 px), including the same error for the 5 sizes whose aspect ratio HF rejects.
+- The `none` responses (token ids, offsets, hashes, placeholders) are identical between main and stub for all 8 setups except `request_id` (`results/ab-responses/`).
+  The runner saves the first timed response of each setup, not all of them.
+- The size-only grid matched the HF `image_grid_thw` in-process; the checked-in run (`results/2026-11-19-grid-*.json`) covers 311 sizes per model, 300 random up to 2500px plus 11 fixed, with the same error on the 5 sizes whose aspect ratio HF rejects.
 - `mm_metadata` is null in `none` mode on main, so grids were checked in-process, not through the server.
 
 Reading:
-- Removing the HF transform cuts server CPU per request by about 30-64%. This passes the 30% kill line on every setup, and multi-image requests gain the most.
+- Removing the HF transform cuts server CPU per request by 30-64% after rounding; two single-image setups are just under 30% before rounding (29.6% and 29.7%).
 - The stub is an ablation, not a strict bound in either direction.
   It still allocates `pixel_values`, which vLLM later casts to the model dtype, so a real path could save more.
   It also skips HF option checks, so a real path must keep those and reproduce per-image grids, processor kwargs and model-specific metadata.
@@ -119,16 +121,16 @@ Server CPU ms per request, main -> stub, mean of the two rounds; latency is the 
 All setups, including RGBA PNG, grayscale, WebP, 32x32 and 4000x40, are in `results/ab3/`.
 
 Equivalence (`results/ab2-responses/`, 28 setups over both models):
-- Every `none` response is identical between main and stub except `request_id`.
+- The saved `none` response of each setup is identical between main and stub except `request_id`.
 - `profile/grid_check.py` compares the size-only grid with HF `image_grid_thw` on 311 sizes per model: 0 mismatches, and the same error on the 5 sizes HF rejects.
-  Breaking the rule on purpose (factor `patch` instead of `patch * merge`) gives 33 mismatches out of 61, so the check can fail.
+  Breaking the rule on purpose (factor `patch` instead of `patch * merge`) makes most sizes mismatch; `tests/` checks this on every CI run.
 
 Reading:
-- Requests with four images save 31-73% of server CPU and up to half the latency, on both models.
+- Requests with four images save 31-73% of server CPU and up to 58% of latency, on both models.
   One exception: Qwen3-VL with four 512x512 images gave 47% and 19% in the two rounds.
-- One image of 1280x720 or more saves 22-45%; the lowest is one 4032x3024 JPEG on Qwen2.5-VL, where decoding dominates.
-- A single small image (512x512 and below) saves little or nothing within the noise; the request is cheap either way.
-- PNG and WebP save less (16-34% for one 1080p image) because decoding is a larger share.
+- One JPEG of 1280x720 or more mostly saves 22-45%; one grayscale 1280x720 image saved 14% in one round.
+- A single 512x512 image saved about 41% on Qwen2.5-VL but 2-16% on Qwen3-VL; the request costs 14-23ms of server CPU either way.
+- PNG and WebP save less (16-34% for one 1080p image). A larger decode share would explain it, but decode time was not measured per format.
 - Qwen3-VL uses the same `Qwen2VLImageProcessor` with patch 16 and a resize factor of 32 (28 on Qwen2.5-VL); the stub reads both from the processor.
 
 Requirements found by review, not covered by the stub (checked against the HF source):
@@ -140,7 +142,9 @@ Requirements found by review, not covered by the stub (checked against the HF so
 
 vLLM can move normalize to the device (`--mm-device-do-normalize`, on by default after #50411).
 The question was whether that already takes most of the saving, leaving little for a metadata-only render.
-Script: `profile/ab_device_normalize.sh`, three arms (normalize off, on, size-only stub), 7 requests per setup, two rounds in opposite order.
+Script: `profile/ab_device_normalize.sh`, three arms (normalize off, on, size-only stub), 7 requests per setup.
+It was run twice (`FIRST_ROUND=1`, then `FIRST_ROUND=3`), each time two rounds in opposite order, so the table is the median of four rounds.
+With rounds 1 and 2 only, the Qwen2.5-VL 1920x1080 x4 row reads 323 -> 168 -> 86.
 Summary: `results/2026-11-22-device-normalize/SUMMARY.md`, rebuilt from the raw files by `profile/summarize_arms.py`.
 
 | Model | Setup | CPU ms off -> on -> stub | Stub saves over on |
@@ -152,5 +156,6 @@ Summary: `results/2026-11-22-device-normalize/SUMMARY.md`, rebuilt from the raw 
 
 Device normalize removes about half of the CPU on large images, and skipping the transform still saves 30-61% of what is left on four-image requests.
 Single small images stay within the noise.
+With normalize off, HF can keep pixels as uint8 while the stub allocates float pixels, so the stub column also differs in allocation and casting cost.
 Qwen3-VL with four 512x512 images used more CPU with device normalize on (49ms against 41ms).
 
