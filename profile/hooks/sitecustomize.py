@@ -24,11 +24,16 @@ if _out:
     _cls.__call__ = _timed
 
 if os.environ.get("HF_IMAGE_STUB") == "1":
-    # Replace the HF image transform with a size-only stub to bound what a metadata-only render saves.
-    # The grid comes from the same smart_resize rule; pixel_values is left uninitialised.
+    # Replace the HF image transform with a size-only stub, an ablation of what a metadata-only render saves.
+    # The grid comes from the same smart_resize rule; pixel_values is left uninitialised,
+    # so the runner allows the stub only with mm_payload "none" or "metadata".
     import torch
+    from PIL import Image
+    from size_only import size_only_grid
     from transformers.image_processing_utils import BatchFeature
     from transformers.models.qwen2_vl import image_processing_qwen2_vl as _m2
+
+    _orig_call = _m2.Qwen2VLImageProcessor.__call__
 
     def _flatten(images):
         if isinstance(images, (list, tuple)):
@@ -38,28 +43,20 @@ if os.environ.get("HF_IMAGE_STUB") == "1":
             return out
         return [images]
 
-    def _size_of(image):
-        if hasattr(image, "height") and hasattr(image, "width") and not hasattr(image, "shape"):
-            return image.height, image.width
-        return tuple(image.shape[-2:])
-
     def _stub(self, images, *args, **kwargs):
+        flat = _flatten(images)
+        if not all(isinstance(i, Image.Image) for i in flat):
+            # Arrays can be channels-first or channels-last; only PIL sizes are unambiguous.
+            return _orig_call(self, images, *args, **kwargs)
         size = kwargs.get("size") or self.size
         get = size.get if isinstance(size, dict) else (lambda k: getattr(size, k, None))
         patch = kwargs.get("patch_size") or self.patch_size
         merge = kwargs.get("merge_size") or self.merge_size
         temporal = kwargs.get("temporal_patch_size") or self.temporal_patch_size
         grids = []
-        for image in _flatten(images):
-            height, width = _size_of(image)
-            rh, rw = _m2.smart_resize(
-                height,
-                width,
-                factor=patch * merge,
-                min_pixels=get("shortest_edge"),
-                max_pixels=get("longest_edge"),
-            )
-            grids.append([1, rh // patch, rw // patch])
+        for image in flat:
+            grids.append(size_only_grid(image.height, image.width, patch, merge,
+                                        get("shortest_edge"), get("longest_edge")))
         rows = sum(g[1] * g[2] for g in grids)
         return BatchFeature(
             data={
