@@ -1,0 +1,106 @@
+{
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "repeats": 30,
+  "rows": [
+    {
+      "setup": "mixed-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 235.27,
+      "server_cpu_ms": 390.0,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 104.2
+    },
+    {
+      "setup": "png-1920x1080-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 52.56,
+      "server_cpu_ms": 74.33,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 15.1
+    },
+    {
+      "setup": "png-1920x1080-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 187.39,
+      "server_cpu_ms": 313.67,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 57.3
+    },
+    {
+      "setup": "png-rgba-1280x720-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 36.55,
+      "server_cpu_ms": 57.67,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 7.2
+    },
+    {
+      "setup": "gray-1280x720-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 19.36,
+      "server_cpu_ms": 41.33,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 7.2
+    },
+    {
+      "setup": "exif6-4032x3024-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 186.01,
+      "server_cpu_ms": 231.33,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 82.1
+    },
+    {
+      "setup": "exif6-mixed-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 101.36,
+      "server_cpu_ms": 217.67,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 37.2
+    },
+    {
+      "setup": "tiny-32x32-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 2.16,
+      "server_cpu_ms": 11.33,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 1.6
+    },
+    {
+      "setup": "wide-4000x40-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 14.3,
+      "server_cpu_ms": 37.0,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 2.0
+    },
+    {
+      "setup": "webp-1920x1080-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 36.99,
+      "server_cpu_ms": 63.0,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 15.1
+    }
+  ]
+}

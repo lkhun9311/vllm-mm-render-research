@@ -1,0 +1,86 @@
+{
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "repeats": 7,
+  "rows": [
+    {
+      "setup": "512x512-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 4.36,
+      "server_cpu_ms": 17.14,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 2.9
+    },
+    {
+      "setup": "512x512-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 11.29,
+      "server_cpu_ms": 38.57,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 8.5
+    },
+    {
+      "setup": "1280x720-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 12.8,
+      "server_cpu_ms": 48.57,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 7.2
+    },
+    {
+      "setup": "1280x720-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 44.05,
+      "server_cpu_ms": 135.71,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 25.6
+    },
+    {
+      "setup": "1920x1080-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 28.98,
+      "server_cpu_ms": 77.14,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 15.1
+    },
+    {
+      "setup": "1920x1080-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 99.5,
+      "server_cpu_ms": 300.0,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 57.3
+    },
+    {
+      "setup": "3024x4032-1",
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 210.73,
+      "server_cpu_ms": 385.71,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 82.1
+    },
+    {
+      "setup": "3024x4032-4",
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 756.42,
+      "server_cpu_ms": 1710.0,
+      "hf_cpu_ms": 0.0,
+      "hf_wall_ms": 0.0,
+      "response_kib": 325.4
+    }
+  ]
+}

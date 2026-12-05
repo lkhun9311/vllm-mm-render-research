@@ -1,0 +1,162 @@
+{
+  "model": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "vllm": "b4853f2f49",
+  "repeats": 5,
+  "note": "3024x4032 x4 not run: run-capped killed the job (exit 143) at the 6G memory cap",
+  "rows": [
+    {
+      "width": 512,
+      "height": 512,
+      "count": 1,
+      "mode": "tensors",
+      "latency_ms": 7.0,
+      "server_cpu_ms": 18.0,
+      "hf_cpu_ms": 3.39,
+      "hf_wall_ms": 1.33,
+      "response_kib": 1988.3
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 5.01,
+      "server_cpu_ms": 16.0,
+      "hf_cpu_ms": 2.59,
+      "hf_wall_ms": 1.23,
+      "response_kib": 3.4
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 4,
+      "mode": "tensors",
+      "latency_ms": 15.47,
+      "server_cpu_ms": 72.0,
+      "hf_cpu_ms": 52.26,
+      "hf_wall_ms": 17.6,
+      "response_kib": 7950.0
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 10.96,
+      "server_cpu_ms": 74.0,
+      "hf_cpu_ms": 54.36,
+      "hf_wall_ms": 17.94,
+      "response_kib": 10.4
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "count": 1,
+      "mode": "tensors",
+      "latency_ms": 17.96,
+      "server_cpu_ms": 40.0,
+      "hf_cpu_ms": 17.54,
+      "hf_wall_ms": 6.14,
+      "response_kib": 7335.2
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 11.46,
+      "server_cpu_ms": 36.0,
+      "hf_cpu_ms": 15.82,
+      "hf_wall_ms": 5.54,
+      "response_kib": 9.4
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "count": 4,
+      "mode": "tensors",
+      "latency_ms": 47.25,
+      "server_cpu_ms": 130.0,
+      "hf_cpu_ms": 91.2,
+      "hf_wall_ms": 31.04,
+      "response_kib": 29337.8
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 42.24,
+      "server_cpu_ms": 130.0,
+      "hf_cpu_ms": 103.45,
+      "hf_wall_ms": 35.44,
+      "response_kib": 34.3
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "count": 1,
+      "mode": "tensors",
+      "latency_ms": 38.57,
+      "server_cpu_ms": 60.0,
+      "hf_cpu_ms": 29.36,
+      "hf_wall_ms": 13.14,
+      "response_kib": 16502.3
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 24.52,
+      "server_cpu_ms": 56.0,
+      "hf_cpu_ms": 29.27,
+      "hf_wall_ms": 11.94,
+      "response_kib": 19.6
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "count": 4,
+      "mode": "tensors",
+      "latency_ms": 124.44,
+      "server_cpu_ms": 208.0,
+      "hf_cpu_ms": 133.6,
+      "hf_wall_ms": 53.21,
+      "response_kib": 66006.2
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "count": 4,
+      "mode": "none",
+      "latency_ms": 74.05,
+      "server_cpu_ms": 188.0,
+      "hf_cpu_ms": 142.67,
+      "hf_wall_ms": 55.12,
+      "response_kib": 75.2
+    },
+    {
+      "width": 3024,
+      "height": 4032,
+      "count": 1,
+      "mode": "tensors",
+      "latency_ms": 197.57,
+      "server_cpu_ms": 226.0,
+      "hf_cpu_ms": 78.68,
+      "hf_wall_ms": 33.89,
+      "response_kib": 95363.9
+    },
+    {
+      "width": 3024,
+      "height": 4032,
+      "count": 1,
+      "mode": "none",
+      "latency_ms": 110.27,
+      "server_cpu_ms": 164.0,
+      "hf_cpu_ms": 85.73,
+      "hf_wall_ms": 39.98,
+      "response_kib": 107.5
+    }
+  ]
+}
